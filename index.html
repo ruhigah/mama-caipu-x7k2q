@@ -32,7 +32,12 @@
   .card { background:#fff; border-radius:16px; overflow:hidden; border:1px solid var(--line);
     text-decoration:none; color:var(--ink); box-shadow:0 2px 8px rgba(0,0,0,.05); }
   .card:active { transform:scale(.98); }
+  .card { position:relative; }
   .card img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; background:#eee; }
+  .addbtn { position:absolute; top:10px; right:10px; font-size:19px; font-weight:bold;
+    border:none; border-radius:22px; padding:10px 16px; cursor:pointer;
+    background:rgba(255,255,255,.95); color:#3d6837; box-shadow:0 2px 8px rgba(0,0,0,.25); }
+  .addbtn.in { background:#3d6837; color:#fff; }
   .card .t { font-size:22px; font-weight:bold; line-height:1.45; padding:12px 14px 6px; }
   .card .m { font-size:16px; color:var(--sub); padding:0 14px 14px; }
   .tagrow { padding:0 14px 14px; display:flex; gap:6px; flex-wrap:wrap; }
@@ -66,6 +71,7 @@ main.innerHTML = ORDER.filter(c => DATA.some(r => r.cat === c)).map(c => `
     <div class="cards">${DATA.filter(r => r.cat === c).map(r => `
       <a class="card" href="recipe.html?id=${r.id}">
         <img src="img/${r.id}.webp" loading="lazy" alt="">
+        <button class="addbtn" data-id="${r.id}" onclick="toggleAdd(event,'${r.id}')">🧺 +</button>
         <div class="t">${r.t}</div>
         <div class="m">⏱ ${r.time}${r.by ? ' · ' + r.by : ''}</div>
         <div class="tagrow">${(r.tags || []).map(t => `<span class="tag ${t === '减脂' ? 'fit' : ''}">${t}</span>`).join('')}</div>
@@ -75,7 +81,24 @@ function roll() {
   const pick = DATA[Math.floor(Math.random() * DATA.length)];
   location.href = 'recipe.html?id=' + pick.id + '&roll=1';
 }
-document.getElementById('cartN').textContent = JSON.parse(localStorage.getItem('mom_cart') || '[]').length;
+const getCart = () => JSON.parse(localStorage.getItem('mom_cart') || '[]');
+function refreshAdd() {
+  const c = getCart();
+  document.getElementById('cartN').textContent = c.length;
+  document.querySelectorAll('.addbtn').forEach(b => {
+    const inCart = c.includes(b.dataset.id);
+    b.classList.toggle('in', inCart);
+    b.textContent = inCart ? '✓ 已加' : '🧺 +';
+  });
+}
+function toggleAdd(e, id) {
+  e.preventDefault(); e.stopPropagation();
+  let c = getCart();
+  c.includes(id) ? c = c.filter(x => x !== id) : c.push(id);
+  localStorage.setItem('mom_cart', JSON.stringify(c));
+  refreshAdd();
+}
+refreshAdd();
 // 滚动时高亮当前分类
 const links = [...nav.querySelectorAll('a')];
 addEventListener('scroll', () => {
