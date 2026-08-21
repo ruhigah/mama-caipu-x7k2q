@@ -44,6 +44,23 @@
   .tag { font-size:14px; padding:3px 12px; border-radius:12px; background:#f3ecdd; color:#7a5c1e; }
   .tag.fit { background:#e4efe1; color:#3d6837; }
   footer { text-align:center; color:var(--sub); font-size:14px; padding:30px 0 40px; }
+  /* 手机紧凑模式 */
+  @media (max-width:480px) {
+    header { padding:16px 12px 2px; }
+    h1 { font-size:24px; }
+    .sub { font-size:13px; }
+    .bigbtns { padding:12px 10px 2px; gap:8px; }
+    .bigbtns a { font-size:16px; padding:10px 18px; }
+    nav { padding:10px 8px; gap:6px; }
+    nav a { font-size:14px; padding:7px 13px; }
+    .section h2 { font-size:19px; margin:14px 0 10px; }
+    .cards { grid-template-columns:repeat(2, 1fr); gap:10px; }
+    .card .t { font-size:15px; padding:8px 10px 4px; }
+    .card .m { font-size:12px; padding:0 10px 8px; }
+    .tagrow { padding:0 10px 10px; }
+    .tag { font-size:11px; padding:2px 8px; }
+    .addbtn { font-size:14px; padding:7px 11px; top:6px; right:6px; }
+  }
 </style>
 </head>
 <body>

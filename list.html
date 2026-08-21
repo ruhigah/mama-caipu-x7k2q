@@ -39,6 +39,18 @@
   .toast { position:fixed; bottom:30px; left:50%; transform:translateX(-50%); background:var(--ink);
     color:#fff; padding:12px 26px; border-radius:24px; font-size:19px; opacity:0; transition:opacity .25s; pointer-events:none; }
   .toast.show { opacity:1; }
+  /* 手机紧凑模式 */
+  @media (max-width:480px) {
+    .top { padding:10px 10px; }
+    .top h1 { font-size:20px; }
+    .back { font-size:15px; padding:6px 12px; }
+    .item { font-size:17px; padding:9px 4px; gap:10px; }
+    .item .q { font-size:15px; }
+    .item input { width:21px; height:21px; }
+    .g-title { font-size:17px; }
+    .picked a { font-size:14px; }
+    .btns button { font-size:16px; padding:11px; }
+  }
 </style>
 </head>
 <body>

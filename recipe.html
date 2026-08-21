@@ -35,6 +35,22 @@
     .left .chap { flex-shrink:0; padding:10px 16px; }
     .left .replay { display:none; }
     .top h1 { font-size:18px; }
+    #gallery { max-height:38vh; overflow-y:auto; border-radius:12px; }
+  }
+  /* 手机紧凑模式（他自己看，字可以小） */
+  @media (max-width:480px) {
+    .top { padding:8px 10px; gap:8px; }
+    .top h1 { font-size:15px; }
+    .back { font-size:15px; padding:6px 12px; }
+    .fontbar button { font-size:14px; padding:5px 10px; }
+    .wrap { padding:6px 8px; gap:8px; }
+    .left video { max-height:30vh; }
+    .left .chap { font-size:15px !important; padding:8px 12px; border-radius:10px; }
+    .left .chap small { font-size:11px; }
+    .box { padding:12px 14px; margin-bottom:10px; border-radius:12px; }
+    .box h2 { font-size:17px; margin-bottom:8px; }
+    .step { padding:10px 2px; gap:10px; }
+    .step::before { width:30px; height:30px; font-size:15px; }
   }
 
   video { width:100%; max-height:76vh; background:#000; border-radius:14px; display:block; }
@@ -78,12 +94,13 @@
 </div>
 
 <div class="wrap">
-  <div class="left">
+  <div class="left" id="leftBox">
     <video id="v" controls playsinline preload="auto"></video>
-    <div class="chapters" style="margin-top:10px"><button class="chap" onclick="goFull()">⛶ 放大视频（全屏）</button></div>
-    <div class="chap-title">👇 点下面的按钮，直接跳到那一步的画面：</div>
-    <div class="chapters" id="chaps"></div>
-    <div class="chapters replay"><button class="chap" onclick="V.currentTime=0;V.play()">⟲ 从头再看一遍</button></div>
+    <div class="chapters vidonly" style="margin-top:10px"><button class="chap" onclick="goFull()">⛶ 放大视频（全屏）</button></div>
+    <div class="chap-title vidonly">👇 点下面的按钮，直接跳到那一步的画面：</div>
+    <div class="chapters vidonly" id="chaps"></div>
+    <div class="chapters replay vidonly"><button class="chap" onclick="V.currentTime=0;V.play()">⟲ 从头再看一遍</button></div>
+    <div id="gallery" style="display:none"></div>
   </div>
   <div class="right">
     <div id="rollBar" style="display:none; background:#fff4ef; border:2px solid var(--accent); border-radius:16px; padding:16px 20px; margin-bottom:18px; font-size:21px; font-weight:bold;">
@@ -105,8 +122,21 @@ const r = DATA.find(x => x.id === id) || DATA[0];
 document.title = r.t;
 document.getElementById('title').textContent = r.t;
 const V = document.getElementById('v');
-V.src = 'video/' + r.id + '.mp4';
-V.poster = 'img/' + r.id + '.webp';
+if (r.media === 'images') {
+  // 图文帖：显示全部图片，隐藏视频和章节
+  V.style.display = 'none';
+  document.querySelectorAll('.vidonly').forEach(e => e.style.display = 'none');
+  const g = document.getElementById('gallery');
+  g.style.display = 'block';
+  let imgs = '';
+  for (let i = 0; i < (r.imgN || 1); i++) {
+    imgs += `<img src="img/${r.id}${i ? '_' + i : ''}.webp" style="width:100%;border-radius:12px;margin-bottom:10px;display:block" loading="lazy">`;
+  }
+  g.innerHTML = `<div style="font-size:17px;color:var(--sub);margin-bottom:8px">📷 这道菜是图片教程，往下翻看图，右边有大字做法</div>` + imgs;
+} else {
+  V.src = 'video/' + r.id + '.mp4';
+  V.poster = 'img/' + r.id + '.webp';
+}
 
 // 章节按钮
 const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -182,10 +212,13 @@ renderCartBtn();
 // 字体调节（记住选择）——默认已放大一档
 let fs = +(localStorage.getItem('mom_fs') || 0);
 function applyFs() {
-  document.querySelectorAll('.step').forEach(e => e.style.fontSize = (28 + fs * 3) + 'px');
-  document.querySelectorAll('.ing span').forEach(e => e.style.fontSize = (24 + fs * 2) + 'px');
-  document.querySelectorAll('.chap').forEach(e => e.style.fontSize = (23 + fs * 2) + 'px');
+  const phone = innerWidth <= 480; // 手机基准字号小一档
+  const bStep = phone ? 18 : 28, bIng = phone ? 16 : 24, bChap = phone ? 15 : 23;
+  document.querySelectorAll('.step').forEach(e => e.style.fontSize = (bStep + fs * 3) + 'px');
+  document.querySelectorAll('.ing span').forEach(e => e.style.fontSize = (bIng + fs * 2) + 'px');
+  if (!phone) document.querySelectorAll('.chap').forEach(e => e.style.fontSize = (bChap + fs * 2) + 'px');
 }
+addEventListener('resize', applyFs);
 function fontSize(d) { fs = Math.max(-2, Math.min(5, fs + d)); localStorage.setItem('mom_fs', fs); applyFs(); }
 applyFs();
 </script>
