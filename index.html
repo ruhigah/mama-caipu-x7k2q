@@ -126,26 +126,6 @@ function toggleAdd(e, id) {
   refreshAdd();
 }
 refreshAdd();
-// ===== 视频全量预缓存：进站就后台下载全部视频，之后秒播 =====
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').then(async reg => {
-    try { await navigator.storage?.persist?.(); } catch (e) {}
-    const st = document.getElementById('cacheStatus');
-    navigator.serviceWorker.addEventListener('message', ev => {
-      const d = ev.data || {};
-      if (d.type === 'PRECACHE_PROGRESS') st.textContent = `📥 视频缓存中 ${d.done}/${d.total}（缓存好后不用网络也能看）`;
-      if (d.type === 'PRECACHE_DONE') st.textContent = `✅ 全部 ${d.total} 条视频已存到本机，随时秒开`;
-    });
-    // 等 SW 激活后发清单
-    const send = () => {
-      const urls = DATA.filter(r => r.media !== 'images').map(r => 'video/' + r.id + '.mp4');
-      (reg.active || navigator.serviceWorker.controller)?.postMessage({type: 'PRECACHE_VIDEOS', urls});
-    };
-    if (reg.active) setTimeout(send, 2500);
-    else navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(send, 2500), {once: true});
-  }).catch(() => {});
-}
-
 // 滚动时高亮当前分类
 const links = [...nav.querySelectorAll('a')];
 addEventListener('scroll', () => {
@@ -154,5 +134,6 @@ addEventListener('scroll', () => {
   links.forEach(a => a.classList.toggle('on', a === cur));
 }, {passive: true});
 </script>
+<script src="precache.js"></script>
 </body>
 </html>

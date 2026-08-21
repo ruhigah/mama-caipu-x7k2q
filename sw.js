@@ -76,25 +76,34 @@ self.addEventListener('fetch', e => {
 });
 
 // 页面发来视频清单 → 逐条下载进缓存，实时汇报进度
+let precacheRunning = false;
+
 self.addEventListener('message', e => {
   if (!e.data || e.data.type !== 'PRECACHE_VIDEOS') return;
+  if (precacheRunning) return; // 避免多页面重复触发
   const list = e.data.urls || [];
+  precacheRunning = true;
   e.waitUntil((async () => {
-    const cache = await caches.open(VIDEO_CACHE);
-    let done = 0, added = 0;
-    for (const u of list) {
-      try {
-        const hit = await cache.match(u);
-        if (!hit) {
+    try {
+      const cache = await caches.open(VIDEO_CACHE);
+      const report = async (type, done) => {
+        const cs = await self.clients.matchAll();
+        cs.forEach(c => c.postMessage({type, done, total: list.length}));
+      };
+      // 先数已有的，进度从真实位置开始
+      let done = 0;
+      for (const u of list) { if (await cache.match(u)) done++; }
+      await report('PRECACHE_PROGRESS', done);
+      for (const u of list) {
+        if (await cache.match(u)) continue;
+        try {
           const res = await fetch(u, {cache: 'no-store'});
-          if (res.ok) { await cache.put(u, res); added++; }
-        }
-      } catch (err) { /* 单条失败不阻塞 */ }
-      done++;
-      const cs = await self.clients.matchAll();
-      cs.forEach(c => c.postMessage({type: 'PRECACHE_PROGRESS', done, total: list.length, added}));
+          if (res.ok) { await cache.put(u, res); done++; await report('PRECACHE_PROGRESS', done); }
+        } catch (err) { /* 单条失败不阻塞，下次续传 */ }
+      }
+      await report('PRECACHE_DONE', done);
+    } finally {
+      precacheRunning = false;
     }
-    const cs = await self.clients.matchAll();
-    cs.forEach(c => c.postMessage({type: 'PRECACHE_DONE', total: list.length, added}));
   })());
 });
