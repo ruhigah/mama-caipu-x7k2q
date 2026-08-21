@@ -62,7 +62,8 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       const cache = await caches.open(STATIC_CACHE);
       try {
-        const res = await fetch(e.request);
+        // no-cache：强制向服务器验证，保证页面更新马上生效
+        const res = await fetch(e.request, {cache: 'no-cache'});
         if (res.ok) cache.put(e.request, res.clone());
         return res;
       } catch (err) {
