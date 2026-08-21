@@ -221,6 +221,7 @@ function applyFs() {
 addEventListener('resize', applyFs);
 function fontSize(d) { fs = Math.max(-2, Math.min(5, fs + d)); localStorage.setItem('mom_fs', fs); applyFs(); }
 applyFs();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
