@@ -62,13 +62,20 @@
 
 <div class="wrap">
   <div class="left">
-    <video id="v" controls playsinline preload="metadata"></video>
+    <video id="v" controls playsinline preload="auto"></video>
+    <div class="chapters" style="margin-top:10px"><button class="chap" onclick="goFull()">⛶ 放大视频（全屏）</button></div>
     <div class="chap-title">👇 点下面的按钮，直接跳到那一步的画面：</div>
     <div class="chapters" id="chaps"></div>
     <div class="chapters replay"><button class="chap" onclick="V.currentTime=0;V.play()">⟲ 从头再看一遍</button></div>
   </div>
   <div class="right">
-    <div class="box"><h2>🧺 要买的材料</h2><div class="ing" id="ing"></div><div class="est" id="est"></div></div>
+    <div id="rollBar" style="display:none; background:#fff4ef; border:2px solid var(--accent); border-radius:16px; padding:16px 20px; margin-bottom:18px; font-size:21px; font-weight:bold;">
+      🎲 今晚就吃这个！不满意
+      <button onclick="reroll()" style="font-size:20px; font-weight:bold; padding:8px 20px; border-radius:14px; border:none; background:var(--accent); color:#fff; cursor:pointer; margin-left:6px;">换一道</button>
+    </div>
+    <div class="box"><h2>🧺 要买的材料</h2><div class="ing" id="ing"></div><div class="est" id="est"></div>
+      <button id="cartBtn" onclick="toggleCart()" style="margin-top:16px; width:100%; font-size:22px; font-weight:bold; padding:14px; border-radius:16px; border:none; background:#3d6837; color:#fff; cursor:pointer;"></button>
+    </div>
     <div class="box"><h2>📖 做法（点一行可以划掉）</h2><div class="steps" id="steps"></div></div>
     <div class="box"><h2>💡 说明</h2><div class="note" id="note"></div></div>
   </div>
@@ -118,14 +125,46 @@ stepsBox.querySelectorAll('.step').forEach(el => el.onclick = () => el.classList
 // 说明
 document.getElementById('note').textContent = r.note || '';
 
-// 字体调节（记住选择）
+// 全屏放大视频
+function goFull() {
+  if (V.requestFullscreen) V.requestFullscreen();
+  else if (V.webkitEnterFullscreen) V.webkitEnterFullscreen();
+  else if (V.webkitRequestFullscreen) V.webkitRequestFullscreen();
+  V.play();
+}
+
+// 🎲 随机模式：换一道
+if (new URLSearchParams(location.search).get('roll')) document.getElementById('rollBar').style.display = 'block';
+function reroll() {
+  const others = DATA.filter(x => x.id !== r.id);
+  const pick = others[Math.floor(Math.random() * others.length)];
+  location.href = 'recipe.html?id=' + pick.id + '&roll=1';
+}
+
+// 🧺 买菜清单
+function getCart() { return JSON.parse(localStorage.getItem('mom_cart') || '[]'); }
+function renderCartBtn() {
+  const inCart = getCart().includes(r.id);
+  const btn = document.getElementById('cartBtn');
+  btn.textContent = inCart ? '✓ 已在买菜清单（点击移除）' : '🧺 想做这道菜 → 材料加进买菜清单';
+  btn.style.background = inCart ? '#8a7f70' : '#3d6837';
+}
+function toggleCart() {
+  let c = getCart();
+  c.includes(r.id) ? c = c.filter(x => x !== r.id) : c.push(r.id);
+  localStorage.setItem('mom_cart', JSON.stringify(c));
+  renderCartBtn();
+}
+renderCartBtn();
+
+// 字体调节（记住选择）——默认已放大一档
 let fs = +(localStorage.getItem('mom_fs') || 0);
 function applyFs() {
-  document.querySelectorAll('.step').forEach(e => e.style.fontSize = (24 + fs * 3) + 'px');
-  document.querySelectorAll('.ing span').forEach(e => e.style.fontSize = (21 + fs * 2) + 'px');
-  document.querySelectorAll('.chap').forEach(e => e.style.fontSize = (21 + fs * 2) + 'px');
+  document.querySelectorAll('.step').forEach(e => e.style.fontSize = (28 + fs * 3) + 'px');
+  document.querySelectorAll('.ing span').forEach(e => e.style.fontSize = (24 + fs * 2) + 'px');
+  document.querySelectorAll('.chap').forEach(e => e.style.fontSize = (23 + fs * 2) + 'px');
 }
-function fontSize(d) { fs = Math.max(-1, Math.min(4, fs + d)); localStorage.setItem('mom_fs', fs); applyFs(); }
+function fontSize(d) { fs = Math.max(-2, Math.min(5, fs + d)); localStorage.setItem('mom_fs', fs); applyFs(); }
 applyFs();
 </script>
 </body>

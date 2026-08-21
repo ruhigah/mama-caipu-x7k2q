@@ -20,6 +20,12 @@
     border:2px solid var(--line); color:var(--ink); text-decoration:none; font-weight:bold; }
   nav a.on { background:var(--accent); border-color:var(--accent); color:#fff; }
 
+  .bigbtns { display:flex; gap:14px; justify-content:center; padding:18px 16px 4px; flex-wrap:wrap; }
+  .bigbtns a { text-decoration:none; font-size:22px; font-weight:bold; padding:16px 30px; border-radius:32px; }
+  .b-roll { background:var(--accent); color:#fff; box-shadow:0 4px 12px rgba(194,69,45,.3); }
+  .b-cart { background:#3d6837; color:#fff; box-shadow:0 4px 12px rgba(61,104,55,.3); }
+  .b-cart small { background:#fff; color:#3d6837; border-radius:14px; padding:1px 10px; margin-left:8px; font-size:18px; }
+
   .section { max-width:1100px; margin:0 auto; padding:10px 16px 6px; }
   .section h2 { font-size:26px; margin:22px 0 14px; padding-left:14px; border-left:8px solid var(--accent); }
   .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px; }
@@ -27,8 +33,8 @@
     text-decoration:none; color:var(--ink); box-shadow:0 2px 8px rgba(0,0,0,.05); }
   .card:active { transform:scale(.98); }
   .card img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; background:#eee; }
-  .card .t { font-size:20px; font-weight:bold; line-height:1.45; padding:12px 14px 6px; }
-  .card .m { font-size:15px; color:var(--sub); padding:0 14px 14px; }
+  .card .t { font-size:22px; font-weight:bold; line-height:1.45; padding:12px 14px 6px; }
+  .card .m { font-size:16px; color:var(--sub); padding:0 14px 14px; }
   .tagrow { padding:0 14px 14px; display:flex; gap:6px; flex-wrap:wrap; }
   .tag { font-size:14px; padding:3px 12px; border-radius:12px; background:#f3ecdd; color:#7a5c1e; }
   .tag.fit { background:#e4efe1; color:#3d6837; }
@@ -40,6 +46,10 @@
   <h1>妈妈的<span>菜谱</span></h1>
   <div class="sub">点一道菜，看视频学做，字都是大大的</div>
 </header>
+<div class="bigbtns">
+  <a class="b-roll" href="#" onclick="roll();return false">🎲 帮我选今晚煮什么</a>
+  <a class="b-cart" href="list.html">🧺 买菜清单<small id="cartN">0</small></a>
+</div>
 <nav id="nav"></nav>
 <div id="main"></div>
 <footer>食谱收藏自小红书 · 家庭学习用</footer>
@@ -61,6 +71,11 @@ main.innerHTML = ORDER.filter(c => DATA.some(r => r.cat === c)).map(c => `
         <div class="tagrow">${(r.tags || []).map(t => `<span class="tag ${t === '减脂' ? 'fit' : ''}">${t}</span>`).join('')}</div>
       </a>`).join('')}</div>
   </div>`).join('');
+function roll() {
+  const pick = DATA[Math.floor(Math.random() * DATA.length)];
+  location.href = 'recipe.html?id=' + pick.id + '&roll=1';
+}
+document.getElementById('cartN').textContent = JSON.parse(localStorage.getItem('mom_cart') || '[]').length;
 // 滚动时高亮当前分类
 const links = [...nav.querySelectorAll('a')];
 addEventListener('scroll', () => {

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>买菜清单</title>
+<style>
+  :root { --bg:#fdf9f2; --ink:#2b2620; --sub:#7a7060; --accent:#c2452d; --green:#3d6837; --line:#e8ddcc; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; background:var(--bg); color:var(--ink); }
+  .top { position:sticky; top:0; background:var(--bg); z-index:10; padding:14px 16px;
+    display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line); }
+  .back { font-size:20px; font-weight:bold; text-decoration:none; color:var(--ink);
+    background:#fff; border:2px solid var(--line); border-radius:24px; padding:9px 20px; }
+  .top h1 { font-size:26px; flex:1; }
+  .wrap { max-width:760px; margin:0 auto; padding:18px 16px 60px; }
+
+  .picked { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px; }
+  .picked a { font-size:18px; background:#fff; border:2px solid var(--line); border-radius:16px;
+    padding:8px 14px; text-decoration:none; color:var(--ink); }
+  .picked a b { color:var(--accent); margin-left:8px; font-weight:bold; }
+
+  .g-title { font-size:23px; font-weight:bold; color:#7a5c1e; margin:22px 0 8px; }
+  .item { display:flex; align-items:center; gap:14px; padding:13px 6px; font-size:25px;
+    border-bottom:1px dashed var(--line); }
+  .item input { width:26px; height:26px; accent-color:var(--green); flex-shrink:0; }
+  .item label { flex:1; cursor:pointer; line-height:1.5; }
+  .item .q { color:var(--accent); font-size:21px; }
+  .item .from { font-size:15px; color:var(--sub); flex-shrink:0; }
+  .item.done label { text-decoration:line-through; color:#b8ac9a; }
+
+  .btns { display:flex; gap:12px; margin-top:26px; }
+  .btns button { flex:1; font-size:21px; font-weight:bold; padding:15px; border-radius:18px;
+    border:2px solid var(--line); background:#fff; cursor:pointer; }
+  .btns .copy { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .empty { text-align:center; color:var(--sub); font-size:21px; line-height:2; margin-top:60px; }
+  .empty a { color:var(--accent); }
+  .toast { position:fixed; bottom:30px; left:50%; transform:translateX(-50%); background:var(--ink);
+    color:#fff; padding:12px 26px; border-radius:24px; font-size:19px; opacity:0; transition:opacity .25s; pointer-events:none; }
+  .toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<div class="top"><a class="back" href="index.html">← 返回</a><h1>🧺 买菜清单</h1></div>
+<div class="wrap" id="wrap"></div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+const getCart = () => JSON.parse(localStorage.getItem('mom_cart') || '[]');
+let checked = JSON.parse(localStorage.getItem('mom_checked') || '{}');
+
+// 按名字关键词自动归类
+function groupOf(n) {
+  if (/鸡|牛|猪|五花|肉|排|鱼|虾|章鱼|鲍鱼|辣肠/.test(n)) return '🥩 肉类海鲜';
+  if (/蛋|奶|黄油|芝士|酸奶|淡奶油/.test(n)) return '🥚 蛋奶乳品';
+  if (/米|饭|面|饼|吐司|法棍|意面|面粉|淀粉|面包糠|薄饼/.test(n)) return '🍚 主食粮油';
+  if (/葱|姜|蒜|洋葱|土豆|番茄|茄子|黄瓜|彩椒|甜椒|红椒|生菜|菇|菌|豌豆|胡萝卜|柠檬|香菜|欧芹|莳萝|百里香|香茅|南姜|芦笋|豆/.test(n)) return '🥬 蔬菜水果';
+  if (/盐|糖|椒粉|胡椒|酱|油|醋|咖喱|孜然|牛至|香叶|鱼露|蚝油|料酒|冰糖|抽|腐乳|味|粉/.test(n)) return '🧂 调料';
+  return '📦 其他';
+}
+const GORDER = ['🥩 肉类海鲜','🥬 蔬菜水果','🥚 蛋奶乳品','🍚 主食粮油','🧂 调料','📦 其他'];
+
+function merged() {
+  const map = {};
+  getCart().forEach(id => {
+    const r = DATA.find(x => x.id === id);
+    if (!r) return;
+    (r.ing || []).forEach(i => {
+      if (!map[i.n]) map[i.n] = {n: i.n, qs: [], from: []};
+      if (i.q) map[i.n].qs.push(i.q);
+      map[i.n].from.push(r.t);
+    });
+  });
+  return Object.values(map);
+}
+
+function render() {
+  const cart = getCart();
+  const wrap = document.getElementById('wrap');
+  if (!cart.length) {
+    wrap.innerHTML = '<div class="empty">清单还是空的。<br>回到 <a href="index.html">菜谱首页</a>，点开想做的菜，<br>按「材料加进买菜清单」就会出现在这里。</div>';
+    return;
+  }
+  let html = '<div class="picked">' + cart.map(id => {
+    const r = DATA.find(x => x.id === id);
+    return r ? `<a href="#" onclick="removeR('${id}');return false">${r.t.slice(0, 14)}<b>✕</b></a>` : '';
+  }).join('') + '</div>';
+  const items = merged();
+  for (const g of GORDER) {
+    const gi = items.filter(i => groupOf(i.n) === g);
+    if (!gi.length) continue;
+    html += `<div class="g-title">${g}</div>`;
+    html += gi.map(i => `
+      <div class="item ${checked[i.n] ? 'done' : ''}">
+        <input type="checkbox" id="c_${i.n}" ${checked[i.n] ? 'checked' : ''} onchange="tick('${i.n.replace(/'/g, "\\'")}')">
+        <label for="c_${i.n}">${i.n} <span class="q">${i.qs.join(' + ')}</span></label>
+        <span class="from">${[...new Set(i.from)].length}道菜</span>
+      </div>`).join('');
+  }
+  html += `<div class="btns"><button onclick="clearAll()">清空</button><button class="copy" onclick="copyList()">📋 复制清单发给家人</button></div>`;
+  wrap.innerHTML = html;
+}
+function tick(k) { checked[k] = !checked[k]; localStorage.setItem('mom_checked', JSON.stringify(checked)); render(); }
+function removeR(id) {
+  localStorage.setItem('mom_cart', JSON.stringify(getCart().filter(x => x !== id)));
+  render();
+}
+function clearAll() {
+  localStorage.setItem('mom_cart', '[]'); checked = {}; localStorage.setItem('mom_checked', '{}'); render();
+}
+function copyList() {
+  const items = merged().filter(i => !checked[i.n]);
+  let txt = '🧺 买菜清单（' + getCart().length + '道菜）\n';
+  for (const g of GORDER) {
+    const gi = items.filter(i => groupOf(i.n) === g);
+    if (!gi.length) continue;
+    txt += '\n' + g + '\n' + gi.map(i => '· ' + i.n + (i.qs.length ? '（' + i.qs.join(' + ') + '）' : '')).join('\n') + '\n';
+  }
+  const done = () => { const t = document.getElementById('toast'); t.textContent = '已复制！去微信粘贴发出去吧'; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done);
+  else { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); }
+}
+render();
+</script>
+</body>
+</html>
