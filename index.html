@@ -71,6 +71,7 @@
 <div class="bigbtns">
   <a class="b-roll" href="#" onclick="roll();return false">🎲 帮我选今晚煮什么</a>
   <a class="b-cart" href="list.html">🧺 买菜清单<small id="cartN">0</small></a>
+  <a class="b-clear" href="#" id="clearBtn" onclick="clearAllPicks();return false" style="display:none; background:#fff; color:#a05427; border:2px solid #e0c9b8;">🗑 清空已选</a>
 </div>
 <nav id="nav"></nav>
 <div id="main"></div>
@@ -102,11 +103,17 @@ const getCart = () => JSON.parse(localStorage.getItem('mom_cart') || '[]');
 function refreshAdd() {
   const c = getCart();
   document.getElementById('cartN').textContent = c.length;
+  document.getElementById('clearBtn').style.display = c.length ? 'inline-block' : 'none';
   document.querySelectorAll('.addbtn').forEach(b => {
     const inCart = c.includes(b.dataset.id);
     b.classList.toggle('in', inCart);
     b.textContent = inCart ? '✓ 已加' : '🧺 +';
   });
+}
+function clearAllPicks() {
+  localStorage.setItem('mom_cart', '[]');
+  localStorage.setItem('mom_checked', '{}');
+  refreshAdd();
 }
 function toggleAdd(e, id) {
   e.preventDefault(); e.stopPropagation();
